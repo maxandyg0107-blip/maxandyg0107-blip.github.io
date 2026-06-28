@@ -1,0 +1,1623 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AYM Perú - Sistema de Facturación Electrónica MAX PRIME</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+tailwind.config = {
+    theme: { extend: { colors: {
+        primary: '#1e3a5f', secondary: '#2c5282', accent: '#3182ce',
+        sunat: '#c53030', success: '#38a169', warning: '#d69e2e'
+    }}}
+}
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+body { font-family: 'Inter', sans-serif; }
+.login-bg {
+    background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=1920');
+    background-size: cover;
+}
+.fade-in { animation: fadeIn 0.3s ease-in; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+.modal-overlay { background: rgba(0,0,0,0.5); }
+.invoice-paper {
+    font-family: 'Courier New', monospace;
+    background: white;
+    color: black;
+}
+.print-only { display: none; }
+@media print {
+    .no-print { display: none !important; }
+    .print-only { display: block !important; }
+    body { background: white !important; }
+}
+.nav-btn.active { background: rgba(255,255,255,0.2); border-left: 3px solid #3182ce; }
+</style>
+</head>
+<body class="bg-gray-100">
+
+<!-- LOGIN -->
+<div id="loginScreen" class="login-bg min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white/95 backdrop-blur rounded-2xl shadow-2xl w-full max-w-md p-8">
+        <div class="text-center mb-8">
+            <div class="w-20 h-20 bg-primary rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <i class="fas fa-car text-3xl text-white"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-primary">AYM Perú</h1>
+            <p class="text-gray-600">Sistema de Facturación Electrónica</p>
+            <span class="inline-block mt-2 px-3 py-1 bg-accent/10 text-accent text-sm rounded-full">MAX PRIME 2024</span>
+        </div>
+        <form id="loginForm" class="space-y-5">
+            <div>
+                <label class="block text-sm font-medium mb-2">Usuario</label>
+                <div class="relative">
+                    <i class="fas fa-user absolute left-3 top-3 text-gray-400"></i>
+                    <input type="text" id="username" value="admin" class="w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-accent">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-2">Contraseña</label>
+                <div class="relative">
+                    <i class="fas fa-lock absolute left-3 top-3 text-gray-400"></i>
+                    <input type="password" id="password" value="admin123" class="w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-accent">
+                </div>
+            </div>
+            <button type="submit" class="w-full bg-primary hover:bg-secondary text-white font-semibold py-3 rounded-lg shadow-lg flex items-center justify-center gap-2">
+                <i class="fas fa-sign-in-alt"></i> Entrar al Sistema
+            </button>
+            <div class="text-center text-xs text-gray-500">
+                <p>© 2015 - 2024 - Perú</p>
+                <p class="mt-1">Demo: admin / admin123</p>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="hidden">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-64 bg-primary text-white z-50 transform -translate-x-full md:translate-x-0 transition-transform overflow-y-auto">
+        <div class="p-5 border-b border-white/10">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+                    <i class="fas fa-car text-primary text-xl"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold">AYM Perú</h2>
+                    <p class="text-xs text-gray-300">Servicios Informáticos</p>
+                </div>
+            </div>
+        </div>
+        <nav class="p-3 space-y-1">
+            <button onclick="showSection('dashboard',this)" class="nav-btn active w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-tachometer-alt w-5"></i><span>Dashboard</span>
+            </button>
+            <button onclick="showSection('caja',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-cash-register w-5"></i><span>Caja / POS</span>
+            </button>
+            <button onclick="showSection('facturacion',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-file-invoice-dollar w-5"></i><span>Facturación</span>
+            </button>
+            <button onclick="showSection('comprobantes',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-file-alt w-5"></i><span>Comprobantes</span>
+            </button>
+            <button onclick="showSection('guias',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-truck w-5"></i><span>Guías de Remisión</span>
+            </button>
+            <button onclick="showSection('cotizaciones',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-file-signature w-5"></i><span>Cotizaciones</span>
+            </button>
+            <button onclick="showSection('sunat',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-server w-5 text-yellow-400"></i><span>Consulta SUNAT</span>
+            </button>
+            <button onclick="showSection('clientes',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-users w-5"></i><span>Clientes</span>
+            </button>
+            <button onclick="showSection('productos',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-boxes w-5"></i><span>Productos</span>
+            </button>
+            <button onclick="showSection('inventario',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-warehouse w-5"></i><span>Inventario</span>
+            </button>
+            <button onclick="showSection('reportes',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-chart-bar w-5"></i><span>Reportes</span>
+            </button>
+            <button onclick="showSection('usuarios',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                <i class="fas fa-user-shield w-5"></i><span>Usuarios</span>
+            </button>
+            <div class="pt-3 mt-3 border-t border-white/10">
+                <button onclick="showSection('config',this)" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 text-left text-sm">
+                    <i class="fas fa-cog w-5"></i><span>Configuración</span>
+                </button>
+                <button onclick="logout()" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-red-500/20 text-red-300 text-left text-sm mt-1">
+                    <i class="fas fa-sign-out-alt w-5"></i><span>Cerrar Sesión</span>
+                </button>
+            </div>
+        </nav>
+        <div class="p-3">
+            <div class="bg-white/10 rounded-lg p-3">
+                <p class="text-xs text-gray-300 mb-1">Estado SUNAT</p>
+                <div class="flex items-center gap-2">
+                    <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                    <span class="text-sm">Conectado</span>
+                </div>
+                <p class="text-xs text-gray-300 mt-2">Certificado: 31/12/2024</p>
+            </div>
+        </div>
+    </aside>
+
+    <main class="md:ml-64 min-h-screen">
+        <!-- HEADER -->
+        <header class="bg-white shadow-sm sticky top-0 z-40 border-b">
+            <div class="flex items-center justify-between px-6 py-3">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="md:hidden text-gray-600"><i class="fas fa-bars text-xl"></i></button>
+                    <h1 id="pageTitle" class="text-xl font-bold text-gray-800">Dashboard</h1>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="showSection('facturacion')" class="bg-accent hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm flex items-center gap-2">
+                        <i class="fas fa-plus"></i><span class="hidden sm:inline">Nueva Factura</span>
+                    </button>
+                    <button onclick="openModal('notificaciones')" class="text-gray-600 relative p-2">
+                        <i class="fas fa-bell"></i>
+                        <span class="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">3</span>
+                    </button>
+                    <div class="flex items-center gap-3">
+                        <div class="text-right hidden sm:block">
+                            <p class="text-sm font-semibold" id="userName">Admin User</p>
+                            <p class="text-xs text-gray-500">RUC: 20100077707</p>
+                        </div>
+                        <div class="w-9 h-9 bg-primary rounded-full flex items-center justify-center text-white text-sm font-bold">AD</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="p-4 md:p-6">
+
+            <!-- DASHBOARD -->
+            <section id="dashboard" class="section-content fade-in">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-accent">
+                        <div class="flex justify-between"><div><p class="text-xs text-gray-500">Ventas Hoy</p><h3 class="text-xl font-bold" id="kpiVentasHoy">S/ 0.00</h3><p class="text-xs text-green-600 mt-1"><i class="fas fa-arrow-up"></i> 12%</p></div><div class="p-2 bg-blue-100 rounded text-blue-600"><i class="fas fa-shopping-cart"></i></div></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-success">
+                        <div class="flex justify-between"><div><p class="text-xs text-gray-500">Aceptados SUNAT</p><h3 class="text-xl font-bold" id="kpiAceptados">0</h3><p class="text-xs text-gray-500 mt-1">24h</p></div><div class="p-2 bg-green-100 rounded text-green-600"><i class="fas fa-check-circle"></i></div></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-warning">
+                        <div class="flex justify-between"><div><p class="text-xs text-gray-500">Pendientes</p><h3 class="text-xl font-bold" id="kpiPendientes">0</h3><p class="text-xs text-red-500 mt-1">Atención</p></div><div class="p-2 bg-yellow-100 rounded text-yellow-600"><i class="fas fa-clock"></i></div></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-purple-500">
+                        <div class="flex justify-between"><div><p class="text-xs text-gray-500">Clientes</p><h3 class="text-xl font-bold" id="kpiClientes">0</h3><p class="text-xs text-green-600 mt-1">+5</p></div><div class="p-2 bg-purple-100 rounded text-purple-600"><i class="fas fa-users"></i></div></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-white rounded-xl shadow-sm p-5 lg:col-span-2">
+                        <h3 class="font-bold mb-3">Ventas Mensuales</h3>
+                        <canvas id="salesChart" height="100"></canvas>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-5">
+                        <h3 class="font-bold mb-3">Estado SUNAT</h3>
+                        <canvas id="sunatChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-xl shadow-sm p-5">
+                        <h3 class="font-bold mb-3">Top 5 Productos</h3>
+                        <canvas id="prodChart"></canvas>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-5">
+                        <h3 class="font-bold mb-3">Top Clientes</h3>
+                        <canvas id="clienteChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                    <div class="px-5 py-3 border-b flex justify-between items-center">
+                        <h3 class="font-bold">Últimos Comprobantes</h3>
+                        <button onclick="showSection('comprobantes')" class="text-accent text-sm hover:underline">Ver todos →</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr><th class="px-4 py-2 text-left">Documento</th><th class="px-4 py-2 text-left">Cliente</th><th class="px-4 py-2 text-left">Fecha</th><th class="px-4 py-2 text-right">Total</th><th class="px-4 py-2 text-center">Estado</th><th class="px-4 py-2 text-center">Acciones</th></tr>
+                            </thead>
+                            <tbody class="divide-y" id="recentDocsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CAJA/POS -->
+            <section id="caja" class="section-content hidden fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold">Punto de Venta Rápido</h3>
+                            <div class="flex gap-2">
+                                <button onclick="abrirCaja()" class="bg-green-500 text-white px-3 py-1.5 rounded text-sm"><i class="fas fa-door-open"></i> Abrir Caja</button>
+                                <button onclick="cerrarCaja()" class="bg-red-500 text-white px-3 py-1.5 rounded text-sm"><i class="fas fa-door-closed"></i> Cerrar Caja</button>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <input type="text" id="posSearch" placeholder="Buscar producto por nombre o código..." class="w-full border rounded-lg px-4 py-2" oninput="buscarProductoPOS()">
+                        </div>
+                        <div id="posProductGrid" class="grid grid-cols-2 md:grid-cols-3 gap-3 max-h-96 overflow-y-auto"></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-5">
+                        <h3 class="font-bold mb-3">Carrito de Venta</h3>
+                        <div id="posCart" class="space-y-2 max-h-72 overflow-y-auto mb-4 border rounded p-2 min-h-[100px]">
+                            <p class="text-center text-gray-400 text-sm" id="posEmptyMsg">Carrito vacío</p>
+                        </div>
+                        <div class="border-t pt-3 space-y-1 text-sm">
+                            <div class="flex justify-between"><span>Subtotal:</span><span id="posSubtotal">S/ 0.00</span></div>
+                            <div class="flex justify-between"><span>IGV (18%):</span><span id="posIgv">S/ 0.00</span></div>
+                            <div class="flex justify-between font-bold text-lg pt-2 border-t"><span>Total:</span><span class="text-accent" id="posTotal">S/ 0.00</span></div>
+                        </div>
+                        <div class="mt-4 space-y-2">
+                            <select id="posTipoDoc" class="w-full border rounded px-3 py-2 text-sm">
+                                <option value="03">Boleta</option>
+                                <option value="01">Factura</option>
+                            </select>
+                            <button onclick="cobrarPOS()" class="w-full bg-success text-white py-2.5 rounded font-semibold"><i class="fas fa-money-bill-wave"></i> COBRAR</button>
+                            <button onclick="limpiarCarrito()" class="w-full bg-gray-200 text-gray-700 py-2 rounded text-sm">Limpiar</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FACTURACION -->
+            <section id="facturacion" class="section-content hidden fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="bg-white rounded-xl shadow-sm p-5">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-bold">Nuevo Comprobante Electrónico</h3>
+                                <div class="flex gap-2">
+                                    <select id="tipoDoc" class="border rounded px-3 py-2 text-sm" onchange="updateSerie()">
+                                        <option value="01">Factura (01)</option>
+                                        <option value="03">Boleta (03)</option>
+                                        <option value="07">Nota Crédito (07)</option>
+                                        <option value="08">Nota Débito (08)</option>
+                                    </select>
+                                    <input type="text" id="serieNumero" class="border rounded px-3 py-2 text-sm w-28 bg-gray-50" readonly>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Tipo Operación</label>
+                                    <select class="w-full border rounded px-2 py-2 text-sm">
+                                        <option>Venta interna</option><option>Exportación</option><option>No domiciliados</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Fecha</label>
+                                    <input type="date" id="fechaEmision" class="w-full border rounded px-2 py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 mb-1">Moneda</label>
+                                    <select id="moneda" class="w-full border rounded px-2 py-2 text-sm">
+                                        <option value="PEN">PEN - Soles</option><option value="USD">USD - Dólares</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="border-t pt-4 mb-4">
+                                <h4 class="font-semibold text-sm mb-2"><i class="fas fa-user-tie text-accent"></i> Datos del Cliente</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-xs mb-1">RUC/DNI</label>
+                                        <div class="flex gap-1">
+                                            <input type="text" id="clienteRUC" class="flex-1 border rounded px-2 py-2 text-sm" onblur="consultarCliente()">
+                                            <button onclick="consultarCliente()" class="bg-accent text-white px-3 rounded text-sm"><i class="fas fa-search"></i></button>
+                                        </div>
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs mb-1">Razón Social / Nombre</label>
+                                        <input type="text" id="clienteNombre" class="w-full border rounded px-2 py-2 text-sm">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+                                    <div><label class="block text-xs mb-1">Dirección</label><input type="text" id="clienteDireccion" class="w-full border rounded px-2 py-2 text-sm"></div>
+                                    <div><label class="block text-xs mb-1">Email</label><input type="email" id="clienteEmail" class="w-full border rounded px-2 py-2 text-sm"></div>
+                                </div>
+                            </div>
+                            <div class="border-t pt-4">
+                                <div class="flex justify-between items-center mb-3">
+                                    <h4 class="font-semibold text-sm"><i class="fas fa-box text-accent"></i> Detalle de Items</h4>
+                                    <div class="flex gap-2">
+                                        <button onclick="openModal('buscarProducto')" class="text-xs bg-blue-100 text-blue-700 px-3 py-1 rounded"><i class="fas fa-search"></i> Buscar Producto</button>
+                                        <button onclick="addItem()" class="text-xs bg-green-100 text-green-700 px-3 py-1 rounded"><i class="fas fa-plus"></i> Item Manual</button>
+                                    </div>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-xs">
+                                        <thead class="bg-gray-100"><tr>
+                                            <th class="p-2 text-left">Descripción</th><th class="p-2">Und</th><th class="p-2">Cant</th><th class="p-2">P.Unit</th><th class="p-2">Total</th><th></th>
+                                        </tr></thead>
+                                        <tbody id="itemsContainer"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="border-t pt-4 mt-4">
+                                <label class="block text-xs mb-1">Observaciones</label>
+                                <textarea id="observaciones" rows="2" class="w-full border rounded px-2 py-2 text-sm" placeholder="Observaciones adicionales..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="bg-white rounded-xl shadow-sm p-5 sticky top-20">
+                            <h3 class="font-bold mb-4">Resumen</h3>
+                            <div class="space-y-2 text-sm mb-4">
+                                <div class="flex justify-between"><span>Op. Gravadas:</span><span id="subtotal">S/ 0.00</span></div>
+                                <div class="flex justify-between"><span>IGV (18%):</span><span id="igv">S/ 0.00</span></div>
+                                <div class="flex justify-between text-lg font-bold border-t pt-2"><span>Total:</span><span class="text-accent" id="total">S/ 0.00</span></div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-xs mb-1">Forma de Pago</label>
+                                <select id="formaPago" class="w-full border rounded px-2 py-2 text-sm">
+                                    <option>EFECTIVO</option><option>TARJETA</option><option>YAPE</option><option>PLIN</option><option>TRANSFERENCIA</option><option>CRÉDITO</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="previewDocument()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 rounded font-semibold text-sm"><i class="fas fa-eye"></i> Vista Previa</button>
+                                <button onclick="generarComprobante()" class="w-full bg-primary hover:bg-secondary text-white py-3 rounded font-semibold shadow-md"><i class="fas fa-paper-plane"></i> Generar y Enviar SUNAT</button>
+                                <button onclick="exportarPDF()" class="w-full bg-red-50 hover:bg-red-100 text-red-600 py-2.5 rounded font-semibold text-sm"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
+                                <button onclick="limpiarFormulario()" class="w-full bg-gray-50 text-gray-600 py-2 rounded text-sm">Limpiar Todo</button>
+                            </div>
+                            <div class="mt-4 p-3 bg-blue-50 rounded border border-blue-200">
+                                <div class="flex items-start gap-2 text-xs text-blue-700">
+                                    <i class="fas fa-info-circle mt-0.5"></i>
+                                    <div><p class="font-semibold">SUNAT:</p><p>Envío directo a servidores SUNAT.</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COMPROBANTES -->
+            <section id="comprobantes" class="section-content hidden fade-in">
+                <div class="bg-white rounded-xl shadow-sm">
+                    <div class="p-5 border-b">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <h3 class="font-bold">Lista de Comprobantes</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <input type="text" id="filtroComp" placeholder="Buscar..." class="border rounded px-3 py-1.5 text-sm" oninput="filtrarComprobantes()">
+                                <select id="filtroEstado" class="border rounded px-3 py-1.5 text-sm" onchange="filtrarComprobantes()">
+                                    <option value="">Todos los estados</option><option value="aceptado">Aceptados</option><option value="rechazado">Rechazados</option><option value="pendiente">Pendientes</option><option value="anulado">Anulados</option>
+                                </select>
+                                <button onclick="exportarListaExcel()" class="bg-green-600 text-white px-3 py-1.5 rounded text-sm"><i class="fas fa-file-excel"></i> Excel</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr><th class="px-4 py-2 text-left">N° Doc</th><th class="px-4 py-2 text-left">Tipo</th><th class="px-4 py-2 text-left">Cliente</th><th class="px-4 py-2 text-left">Fecha</th><th class="px-4 py-2 text-right">Total</th><th class="px-4 py-2 text-center">Estado</th><th class="px-4 py-2 text-center">Acciones</th></tr>
+                            </thead>
+                            <tbody class="divide-y" id="comprobantesTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- GUÍAS DE REMISIÓN -->
+            <section id="guias" class="section-content hidden fade-in">
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold">Guías de Remisión Electrónicas</h3>
+                        <button onclick="nuevaGuia()" class="bg-accent text-white px-4 py-2 rounded text-sm"><i class="fas fa-plus"></i> Nueva Guía</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50"><tr><th class="p-2 text-left">N°</th><th class="p-2 text-left">Destinatario</th><th class="p-2 text-left">Origen</th><th class="p-2 text-left">Destino</th><th class="p-2 text-left">Fecha</th><th class="p-2 text-center">Estado</th><th></th></tr></thead>
+                            <tbody id="guiasTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COTIZACIONES -->
+            <section id="cotizaciones" class="section-content hidden fade-in">
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold">Cotizaciones</h3>
+                        <button onclick="nuevaCotizacion()" class="bg-accent text-white px-4 py-2 rounded text-sm"><i class="fas fa-plus"></i> Nueva Cotización</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50"><tr><th class="p-2 text-left">N°</th><th class="p-2 text-left">Cliente</th><th class="p-2 text-left">Fecha</th><th class="p-2 text-left">Validez</th><th class="p-2 text-right">Total</th><th class="p-2 text-center">Estado</th><th></th></tr></thead>
+                            <tbody id="cotizacionesTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SUNAT -->
+            <section id="sunat" class="section-content hidden fade-in">
+                <div class="max-w-5xl mx-auto">
+                    <div class="bg-white rounded-xl shadow-sm p-6 mb-5">
+                        <div class="text-center mb-6">
+                            <div class="w-16 h-16 bg-sunat/10 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <i class="fas fa-search-dollar text-sunat text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold">Consulta RUC / DNI</h3>
+                            <p class="text-gray-500 text-sm">Datos directos de SUNAT y RENIEC</p>
+                        </div>
+                        <div class="flex gap-2 mb-4">
+                            <input type="text" id="consultaNumero" placeholder="RUC (11 dígitos) o DNI (8 dígitos)" maxlength="11" class="flex-1 px-4 py-3 border-2 rounded-xl focus:border-accent">
+                            <button onclick="consultarSUNAT()" class="bg-accent text-white px-6 rounded-xl"><i class="fas fa-search"></i> Consultar</button>
+                        </div>
+                        <div id="resultadoConsulta" class="hidden border rounded-xl p-5 bg-gray-50">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">ACTIVO</span>
+                                    <h4 class="text-lg font-bold mt-1" id="resRazonSocial"></h4>
+                                </div>
+                                <div class="text-right"><p class="text-xs text-gray-500">RUC/DNI</p><p class="font-bold text-primary" id="resRUC"></p></div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                                <div><p class="text-gray-500 text-xs">Dirección:</p><p class="font-medium" id="resDireccion"></p></div>
+                                <div><p class="text-gray-500 text-xs">Condición:</p><p class="font-medium text-green-600">HABIDO</p></div>
+                                <div><p class="text-gray-500 text-xs">Estado:</p><p class="font-medium">ACTIVO</p></div>
+                                <div><p class="text-gray-500 text-xs">Tipo:</p><p class="font-medium" id="resTipo">Sociedad Anónima Cerrada</p></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-xl shadow-sm p-4 text-center cursor-pointer hover:shadow-md" onclick="alert('Módulo de validación CPE')">
+                            <i class="fas fa-file-alt text-accent text-2xl mb-2"></i><h4 class="font-semibold text-sm">Validar CPE</h4><p class="text-xs text-gray-500">Verificar comprobantes</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4 text-center cursor-pointer hover:shadow-md" onclick="mostrarTipoCambio()">
+                            <i class="fas fa-exchange-alt text-accent text-2xl mb-2"></i><h4 class="font-semibold text-sm">Tipo de Cambio</h4><p class="text-xs text-gray-500" id="tcText">USD: 3.752</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4 text-center cursor-pointer hover:shadow-md" onclick="alert('Calendario tributario')">
+                            <i class="fas fa-calendar-check text-accent text-2xl mb-2"></i><h4 class="font-semibold text-sm">Calendario</h4><p class="text-xs text-gray-500">Vencimientos</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4 text-center cursor-pointer hover:shadow-md" onclick="alert('UIT 2024: S/ 5,150.00')">
+                            <i class="fas fa-coins text-accent text-2xl mb-2"></i><h4 class="font-semibold text-sm">UIT</h4><p class="text-xs text-gray-500">S/ 5,150.00</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CLIENTES -->
+            <section id="clientes" class="section-content hidden fade-in">
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold">Gestión de Clientes</h3>
+                        <button onclick="openModal('nuevoCliente')" class="bg-accent text-white px-4 py-2 rounded text-sm"><i class="fas fa-plus"></i> Nuevo Cliente</button>
+                    </div>
+                    <input type="text" id="filtroCliente" placeholder="Buscar cliente..." class="w-full border rounded px-3 py-2 mb-3 text-sm" oninput="filtrarClientes()">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50"><tr><th class="p-2 text-left">RUC/DNI</th><th class="p-2 text-left">Nombre</th><th class="p-2 text-left">Email</th><th class="p-2 text-left">Teléfono</th><th class="p-2 text-center">Acciones</th></tr></thead>
+                            <tbody class="divide-y" id="clientesTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PRODUCTOS -->
+            <section id="productos" class="section-content hidden fade-in">
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold">Catálogo de Productos</h3>
+                        <button onclick="openModal('nuevoProducto')" class="bg-accent text-white px-4 py-2 rounded text-sm"><i class="fas fa-plus"></i> Nuevo Producto</button>
+                    </div>
+                    <input type="text" id="filtroProducto" placeholder="Buscar producto..." class="w-full border rounded px-3 py-2 mb-3 text-sm" oninput="updateProductos()">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="productosGrid"></div>
+                </div>
+            </section>
+
+            <!-- INVENTARIO -->
+            <section id="inventario" class="section-content hidden fade-in">
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <h3 class="font-bold mb-4">Control de Inventario / Almacén</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+                        <div class="p-3 bg-blue-50 rounded"><p class="text-xs text-gray-600">Total Productos</p><p class="text-2xl font-bold" id="invTotalProd">0</p></div>
+                        <div class="p-3 bg-green-50 rounded"><p class="text-xs text-gray-600">Stock Total</p><p class="text-2xl font-bold" id="invStock">0</p></div>
+                        <div class="p-3 bg-yellow-50 rounded"><p class="text-xs text-gray-600">Stock Bajo</p><p class="text-2xl font-bold" id="invBajo">0</p></div>
+                        <div class="p-3 bg-red-50 rounded"><p class="text-xs text-gray-600">Sin Stock</p><p class="text-2xl font-bold" id="invSin">0</p></div>
+                    </div>
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50"><tr><th class="p-2 text-left">Código</th><th class="p-2 text-left">Producto</th><th class="p-2 text-right">Stock</th><th class="p-2 text-right">Mínimo</th><th class="p-2 text-center">Estado</th></tr></thead>
+                        <tbody id="invTable"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- REPORTES -->
+            <section id="reportes" class="section-content hidden fade-in">
+                <div class="bg-white rounded-xl shadow-sm p-5 mb-4">
+                    <h3 class="font-bold mb-3">Generación de Reportes SUNAT</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div><label class="text-xs">Reporte</label><select id="repTipo" class="w-full border rounded px-2 py-2 text-sm"><option>Registro de Ventas (PLE)</option><option>Registro de Compras (PLE)</option><option>Guías de Remisión</option><option>Resumen Diario</option><option>Comunicación de Baja</option></select></div>
+                        <div><label class="text-xs">Desde</label><input type="date" class="w-full border rounded px-2 py-2 text-sm"></div>
+                        <div><label class="text-xs">Hasta</label><input type="date" class="w-full border rounded px-2 py-2 text-sm"></div>
+                        <div class="flex items-end gap-1"><button onclick="generarReporte('pdf')" class="flex-1 bg-red-500 text-white px-2 py-2 rounded text-sm"><i class="fas fa-file-pdf"></i> PDF</button><button onclick="generarReporte('excel')" class="flex-1 bg-green-600 text-white px-2 py-2 rounded text-sm"><i class="fas fa-file-excel"></i> Excel</button></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white rounded-xl shadow-sm p-5"><h4 class="font-bold mb-3">Documentos por Estado</h4><canvas id="estadoDocsChart"></canvas></div>
+                    <div class="bg-white rounded-xl shadow-sm p-5"><h4 class="font-bold mb-3">Ventas por Tipo</h4><canvas id="tipoDocChart"></canvas></div>
+                </div>
+            </section>
+
+            <!-- USUARIOS -->
+            <section id="usuarios" class="section-content hidden fade-in">
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold">Usuarios del Sistema</h3>
+                        <button onclick="openModal('nuevoUsuario')" class="bg-accent text-white px-4 py-2 rounded text-sm"><i class="fas fa-user-plus"></i> Nuevo Usuario</button>
+                    </div>
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50"><tr><th class="p-2 text-left">Usuario</th><th class="p-2 text-left">Nombre</th><th class="p-2 text-left">Rol</th><th class="p-2 text-left">Último acceso</th><th class="p-2 text-center">Estado</th><th></th></tr></thead>
+                        <tbody id="usuariosTable"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- CONFIG -->
+            <section id="config" class="section-content hidden fade-in">
+                <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-xl font-bold mb-5">Configuración del Sistema</h3>
+                    <div class="space-y-4">
+                        <div><label class="block text-sm font-medium mb-1">Razón Social</label><input type="text" value="AYM PERU SERVICIOS INFORMATICOS S.A.C." class="w-full border rounded px-3 py-2"></div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label class="block text-sm font-medium mb-1">RUC</label><input type="text" value="20100077707" class="w-full border rounded px-3 py-2 bg-gray-50" readonly></div>
+                            <div><label class="block text-sm font-medium mb-1">Tipo Contribuyente</label><input type="text" value="Régimen General" class="w-full border rounded px-3 py-2"></div>
+                        </div>
+                        <div><label class="block text-sm font-medium mb-1">Dirección Fiscal</label><input type="text" value="AV. JAVIER PRADO ESTE 1057 - SAN ISIDRO" class="w-full border rounded px-3 py-2"></div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label class="block text-sm font-medium mb-1">Teléfono</label><input type="text" value="997 746 750" class="w-full border rounded px-3 py-2"></div>
+                            <div><label class="block text-sm font-medium mb-1">Email</label><input type="email" value="info@aymperusi.com" class="w-full border rounded px-3 py-2"></div>
+                        </div>
+                        <div><label class="block text-sm font-medium mb-1">Certificado Digital SUNAT</label>
+                            <div class="border-2 border-dashed rounded p-5 text-center"><i class="fas fa-certificate text-3xl text-green-500 mb-2"></i><p class="text-sm">Certificado válido hasta 31/12/2024</p><button class="mt-2 text-accent text-sm hover:underline">Renovar certificado</button></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label class="block text-sm font-medium mb-1">Usuario SOL</label><input type="text" value="MODDATOS" class="w-full border rounded px-3 py-2"></div>
+                            <div><label class="block text-sm font-medium mb-1">Clave SOL</label><input type="password" value="moddatos" class="w-full border rounded px-3 py-2"></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div><label class="block text-sm font-medium mb-1">IGV</label><input type="text" value="18%" class="w-full border rounded px-3 py-2"></div>
+                            <div><label class="block text-sm font-medium mb-1">Moneda</label><select class="w-full border rounded px-3 py-2"><option>PEN - Soles</option></select></div>
+                            <div><label class="block text-sm font-medium mb-1">Ambiente</label><select class="w-full border rounded px-3 py-2"><option>PRODUCCIÓN</option><option>BETA</option></select></div>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-4 border-t">
+                            <button class="px-5 py-2 border rounded">Cancelar</button>
+                            <button onclick="showToast('Configuración guardada')" class="px-5 py-2 bg-primary text-white rounded">Guardar</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+<!-- MODAL VISTA PREVIA -->
+<div id="modalPreview" class="modal hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
+    <div class="bg-white rounded-lg max-w-3xl w-full max-h-[95vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white border-b p-4 flex justify-between items-center">
+            <h3 class="font-bold">Vista Previa del Comprobante</h3>
+            <div class="flex gap-2">
+                <button onclick="window.print()" class="bg-gray-500 text-white px-3 py-1.5 rounded text-sm"><i class="fas fa-print"></i> Imprimir</button>
+                <button onclick="exportarPDF()" class="bg-red-500 text-white px-3 py-1.5 rounded text-sm"><i class="fas fa-file-pdf"></i> PDF</button>
+                <button onclick="closeModal('Preview')" class="bg-gray-200 px-3 py-1.5 rounded text-sm"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+        <div id="invoicePreview" class="p-6"></div>
+    </div>
+</div>
+
+<!-- MODAL BUSCAR PRODUCTO -->
+<div id="modalbuscarProducto" class="modal hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
+    <div class="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="border-b p-4 flex justify-between items-center">
+            <h3 class="font-bold">Buscar Producto</h3>
+            <button onclick="closeModal('buscarProducto')" class="text-gray-500"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="p-4">
+            <input type="text" id="modalProdSearch" placeholder="Buscar..." class="w-full border rounded px-3 py-2 mb-3" oninput="renderModalProductos()">
+            <div id="modalProdList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL NUEVO CLIENTE -->
+<div id="modalnuevoCliente" class="modal hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
+    <div class="bg-white rounded-lg max-w-lg w-full">
+        <div class="border-b p-4 flex justify-between items-center"><h3 class="font-bold">Nuevo Cliente</h3><button onclick="closeModal('nuevoCliente')"><i class="fas fa-times"></i></button></div>
+        <form onsubmit="guardarCliente(event)" class="p-4 space-y-3">
+            <div><label class="text-xs">RUC/DNI</label><input type="text" id="newCliRUC" required class="w-full border rounded px-3 py-2"></div>
+            <div><label class="text-xs">Nombre/Razón Social</label><input type="text" id="newCliNombre" required class="w-full border rounded px-3 py-2"></div>
+            <div><label class="text-xs">Email</label><input type="email" id="newCliEmail" class="w-full border rounded px-3 py-2"></div>
+            <div><label class="text-xs">Teléfono</label><input type="text" id="newCliTel" class="w-full border rounded px-3 py-2"></div>
+            <div><label class="text-xs">Dirección</label><input type="text" id="newCliDir" class="w-full border rounded px-3 py-2"></div>
+            <button type="submit" class="w-full bg-primary text-white py-2 rounded">Guardar Cliente</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL NUEVO PRODUCTO -->
+<div id="modalnuevoProducto" class="modal hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
+    <div class="bg-white rounded-lg max-w-lg w-full">
+        <div class="border-b p-4 flex justify-between items-center"><h3 class="font-bold">Nuevo Producto</h3><button onclick="closeModal('nuevoProducto')"><i class="fas fa-times"></i></button></div>
+        <form onsubmit="guardarProducto(event)" class="p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs">Código</label><input type="text" id="newProdCod" required class="w-full border rounded px-3 py-2"></div>
+                <div><label class="text-xs">Unidad</label><select id="newProdUnd" class="w-full border rounded px-3 py-2"><option>UND</option><option>SERV</option><option>KGM</option></select></div>
+            </div>
+            <div><label class="text-xs">Nombre</label><input type="text" id="newProdNom" required class="w-full border rounded px-3 py-2"></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-xs">Precio (con IGV)</label><input type="number" step="0.01" id="newProdPrecio" required class="w-full border rounded px-3 py-2"></div>
+                <div><label class="text-xs">Stock</label><input type="number" id="newProdStock" required class="w-full border rounded px-3 py-2"></div>
+            </div>
+            <button type="submit" class="w-full bg-primary text-white py-2 rounded">Guardar Producto</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL NUEVO USUARIO -->
+<div id="modalnuevoUsuario" class="modal hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
+    <div class="bg-white rounded-lg max-w-lg w-full">
+        <div class="border-b p-4 flex justify-between items-center"><h3 class="font-bold">Nuevo Usuario</h3><button onclick="closeModal('nuevoUsuario')"><i class="fas fa-times"></i></button></div>
+        <form onsubmit="guardarUsuario(event)" class="p-4 space-y-3">
+            <div><label class="text-xs">Usuario</label><input type="text" id="newUserUser" required class="w-full border rounded px-3 py-2"></div>
+            <div><label class="text-xs">Nombre Completo</label><input type="text" id="newUserNom" required class="w-full border rounded px-3 py-2"></div>
+            <div><label class="text-xs">Contraseña</label><input type="password" id="newUserPass" required class="w-full border rounded px-3 py-2"></div>
+            <div><label class="text-xs">Rol</label><select id="newUserRol" class="w-full border rounded px-3 py-2"><option>ADMIN</option><option>VENDEDOR</option><option>CONTADOR</option><option>ALMACENERO</option></select></div>
+            <button type="submit" class="w-full bg-primary text-white py-2 rounded">Crear Usuario</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL NOTIFICACIONES -->
+<div id="modalnotificaciones" class="modal hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
+    <div class="bg-white rounded-lg max-w-md w-full">
+        <div class="border-b p-4 flex justify-between items-center"><h3 class="font-bold">Notificaciones</h3><button onclick="closeModal('notificaciones')"><i class="fas fa-times"></i></button></div>
+        <div class="p-4 space-y-2">
+            <div class="p-3 bg-yellow-50 border-l-4 border-yellow-400 rounded text-sm"><i class="fas fa-exclamation-triangle text-yellow-500"></i> 8 documentos pendientes de envío a SUNAT</div>
+            <div class="p-3 bg-blue-50 border-l-4 border-blue-400 rounded text-sm"><i class="fas fa-info-circle text-blue-500"></i> Certificado digital vence en 60 días</div>
+            <div class="p-3 bg-green-50 border-l-4 border-green-400 rounded text-sm"><i class="fas fa-check-circle text-green-500"></i> Backup automático completado</div>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white px-5 py-3 rounded-lg shadow-lg transform translate-y-20 transition-transform z-50 flex items-center gap-3">
+    <i class="fas fa-check-circle text-green-400"></i><span id="toastMessage"></span>
+</div>
+
+<script>
+// ==================== DATA ====================
+let comprobantes = [
+    {id:1,tipo:'01',serie:'F001-000156',cliente:'DISTRIBUIDORA LIMA S.A.C.',ruc:'20100077707',fecha:'2024-01-15',total:5400.00,estado:'aceptado',items:[{desc:'Servicio Software',cant:2,precio:2288.14,total:5400}]},
+    {id:2,tipo:'03',serie:'B001-000892',cliente:'JUAN PEREZ GARCIA',ruc:'45123658',fecha:'2024-01-15',total:890.50,estado:'aceptado',items:[]},
+    {id:3,tipo:'01',serie:'F001-000155',cliente:'CONSTRUCTORA ANDINA',ruc:'20548796321',fecha:'2024-01-14',total:12500.00,estado:'pendiente',items:[]},
+    {id:4,tipo:'07',serie:'FC01-000010',cliente:'COMERCIAL DEL SUR',ruc:'20111222333',fecha:'2024-01-14',total:1200.00,estado:'aceptado',items:[]},
+    {id:5,tipo:'01',serie:'F001-000154',cliente:'MINERA DEL PERU',ruc:'20445566778',fecha:'2024-01-13',total:25000.00,estado:'aceptado',items:[]},
+    {id:6,tipo:'03',serie:'B001-000891',cliente:'MARIA LOPEZ TORRES',ruc:'72345678',fecha:'2024-01-13',total:450.00,estado:'rechazado',items:[]}
+];
+
+let clientes = [
+    {ruc:'20100077707',nombre:'DISTRIBUIDORA LIMA S.A.C.',email:'facturacion@distribuidoralima.com',telefono:'01-5555555',direccion:'AV. JAVIER PRADO 123'},
+    {ruc:'45123658',nombre:'JUAN PEREZ GARCIA',email:'juan.perez@gmail.com',telefono:'987654321',direccion:'JR. LIBERTAD 456'},
+    {ruc:'20548796321',nombre:'CONSTRUCTORA ANDINA S.A.C.',email:'admin@constructoraandina.pe',telefono:'01-3333333',direccion:'AV. AREQUIPA 789'},
+    {ruc:'20111222333',nombre:'COMERCIAL DEL SUR E.I.R.L.',email:'ventas@comercialsur.com',telefono:'054-222111',direccion:'AV. SUR 234'},
+    {ruc:'20445566778',nombre:'MINERA DEL PERU S.A.',email:'contacto@minera.pe',telefono:'01-4444444',direccion:'AV. CANAVAL Y MOREYRA 510'}
+];
+
+let productos = [
+    {codigo:'PROD001',nombre:'Servicio Software ERP',precio:1500.00,stock:999,unidad:'SERV',stockMin:10},
+    {codigo:'PROD002',nombre:'Implementación Sistema',precio:2500.00,stock:999,unidad:'SERV',stockMin:5},
+    {codigo:'PROD003',nombre:'Soporte Técnico Mensual',precio:500.00,stock:50,unidad:'MES',stockMin:5},
+    {codigo:'PROD004',nombre:'Capacitación Personalizada',precio:800.00,stock:0,unidad:'HRA',stockMin:5},
+    {codigo:'PROD005',nombre:'Licencia Anual MAX',precio:3000.00,stock:8,unidad:'UND',stockMin:10},
+    {codigo:'PROD006',nombre:'Mantenimiento Web',precio:1200.00,stock:25,unidad:'MES',stockMin:5}
+];
+
+let usuarios = [
+    {user:'admin',nombre:'Administrador General',rol:'ADMIN',ultimo:'2024-01-15 09:30',estado:'activo'},
+    {user:'vendedor1',nombre:'Carlos Mendoza',rol:'VENDEDOR',ultimo:'2024-01-15 08:15',estado:'activo'},
+    {user:'contador',nombre:'Ana Quispe',rol:'CONTADOR',ultimo:'2024-01-14 17:45',estado:'activo'}
+];
+
+let guias = [
+    {num:'T001-000001',destinatario:'DISTRIBUIDORA LIMA',origen:'LIMA',destino:'AREQUIPA',fecha:'2024-01-15',estado:'enviado'},
+    {num:'T001-000002',destinatario:'MINERA DEL PERU',origen:'LIMA',destino:'CUSCO',fecha:'2024-01-14',estado:'pendiente'}
+];
+
+let cotizaciones = [
+    {num:'COT-001',cliente:'DISTRIBUIDORA LIMA',fecha:'2024-01-15',validez:'30 días',total:5400.00,estado:'aprobada'},
+    {num:'COT-002',cliente:'NUEVA EMPRESA SAC',fecha:'2024-01-14',validez:'15 días',total:8200.00,estado:'pendiente'}
+];
+
+let cartPOS = [];
+let itemCount = 0;
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        if(u && p) {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('userName').textContent = u;
+            setTimeout(initSystem, 100);
+        }
+    });
+});
+
+function initSystem() {
+    document.getElementById('fechaEmision').valueAsDate = new Date();
+    updateSerie();
+    updateAllUI();
+    initCharts();
+    addItem();
+    renderPOSProducts();
+    showToast('Bienvenido al sistema AYM Perú');
+}
+
+function updateAllUI() {
+    updateRecentDocs();
+    updateComprobantesTable();
+    updateClientes();
+    updateProductos();
+    updateUsuarios();
+    updateGuias();
+    updateCotizaciones();
+    updateInventario();
+    updateKPIs();
+}
+
+function updateKPIs() {
+    const hoy = new Date().toISOString().split('T')[0];
+    const ventasHoy = comprobantes.filter(c => c.fecha === hoy).reduce((a,c) => a + c.total, 0);
+    document.getElementById('kpiVentasHoy').textContent = 'S/ ' + ventasHoy.toFixed(2);
+    document.getElementById('kpiAceptados').textContent = comprobantes.filter(c => c.estado === 'aceptado').length;
+    document.getElementById('kpiPendientes').textContent = comprobantes.filter(c => c.estado === 'pendiente').length;
+    document.getElementById('kpiClientes').textContent = clientes.length;
+}
+
+// ==================== NAVIGATION ====================
+function showSection(id, btn) {
+    document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'));
+    const sec = document.getElementById(id);
+    if(sec) sec.classList.remove('hidden');
+    const titles = {dashboard:'Dashboard',caja:'Caja / POS',facturacion:'Nueva Facturación',comprobantes:'Comprobantes Emitidos',guias:'Guías de Remisión',cotizaciones:'Cotizaciones',sunat:'Consulta SUNAT',clientes:'Clientes',productos:'Productos',inventario:'Inventario',reportes:'Reportes',usuarios:'Usuarios',config:'Configuración'};
+    document.getElementById('pageTitle').textContent = titles[id] || id;
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+function logout() { document.getElementById('mainApp').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); }
+
+// ==================== MODALS ====================
+function openModal(name) {
+    document.getElementById('modal'+name).classList.remove('hidden');
+    if(name === 'buscarProducto') renderModalProductos();
+}
+function closeModal(name) { document.getElementById('modal'+name).classList.add('hidden'); }
+
+// ==================== FACTURACIÓN ====================
+function updateSerie() {
+    const t = document.getElementById('tipoDoc').value;
+    const map = {'01':'F001','03':'B001','07':'FC01','08':'FD01'};
+    const num = Math.floor(Math.random() * 90000) + 10000;
+    document.getElementById('serieNumero').value = `${map[t]}-${String(num).padStart(8,'0').slice(-6)}`;
+}
+
+function addItem(prod = null) {
+    itemCount++;
+    const id = 'item-' + itemCount;
+    const desc = prod ? prod.nombre : '';
+    const precio = prod ? prod.precio : 0;
+    const und = prod ? prod.unidad : 'UND';
+    const html = `
+        <tr id="${id}" class="border-b">
+            <td class="p-1"><input type="text" value="${desc}" placeholder="Descripción..." class="w-full border rounded px-2 py-1 text-xs item-desc"></td>
+            <td class="p-1"><select class="border rounded px-1 py-1 text-xs"><option ${und==='UND'?'selected':''}>UND</option><option ${und==='SERV'?'selected':''}>SERV</option><option ${und==='KGM'?'selected':''}>KGM</option></select></td>
+            <td class="p-1"><input type="number" value="1" min="0.01" step="0.01" class="w-16 border rounded px-2 py-1 text-xs item-cant" onchange="calcTotals()"></td>
+            <td class="p-1"><input type="number" value="${precio.toFixed(2)}" step="0.01" class="w-20 border rounded px-2 py-1 text-xs item-precio" onchange="calcTotals()"></td>
+            <td class="p-1 text-right font-medium text-xs item-total">S/ ${precio.toFixed(2)}</td>
+            <td class="p-1"><button onclick="document.getElementById('${id}').remove(); calcTotals()" class="text-red-500 text-sm"><i class="fas fa-trash"></i></button></td>
+        </tr>`;
+    document.getElementById('itemsContainer').insertAdjacentHTML('beforeend', html);
+    calcTotals();
+}
+
+function calcTotals() {
+    let subtotal = 0;
+    document.querySelectorAll('#itemsContainer tr').forEach(item => {
+        const cant = parseFloat(item.querySelector('.item-cant').value) || 0;
+        const precio = parseFloat(item.querySelector('.item-precio').value) || 0;
+        const t = cant * precio;
+        item.querySelector('.item-total').textContent = 'S/ ' + t.toFixed(2);
+        subtotal += t;
+    });
+    // El precio es con IGV incluido, lo desglosamos
+    const base = subtotal / 1.18;
+    const igv = subtotal - base;
+    document.getElementById('subtotal').textContent = 'S/ ' + base.toFixed(2);
+    document.getElementById('igv').textContent = 'S/ ' + igv.toFixed(2);
+    document.getElementById('total').textContent = 'S/ ' + subtotal.toFixed(2);
+}
+
+function consultarCliente() {
+    const ruc = document.getElementById('clienteRUC').value.trim();
+    if(!ruc) return;
+    const existing = clientes.find(c => c.ruc === ruc);
+    if(existing) {
+        document.getElementById('clienteNombre').value = existing.nombre;
+        document.getElementById('clienteDireccion').value = existing.direccion;
+        document.getElementById('clienteEmail').value = existing.email;
+        showToast('Cliente encontrado en BD local');
+    } else if(ruc.length === 11 || ruc.length === 8) {
+        showToast('Consultando SUNAT...');
+        setTimeout(() => {
+            const isRuc = ruc.length === 11;
+            document.getElementById('clienteNombre').value = isRuc ? 'EMPRESA CONSULTADA SUNAT S.A.C.' : 'CLIENTE DNI PERSONA NATURAL';
+            document.getElementById('clienteDireccion').value = 'AV. PRINCIPAL NRO. 123 - LIMA';
+            document.getElementById('clienteEmail').value = '';
+            showToast('Datos obtenidos de SUNAT');
+        }, 600);
+    }
+}
+
+function getCurrentInvoiceData() {
+    const items = [];
+    document.querySelectorAll('#itemsContainer tr').forEach(tr => {
+        const desc = tr.querySelector('.item-desc').value;
+        const cant = parseFloat(tr.querySelector('.item-cant').value) || 0;
+        const precio = parseFloat(tr.querySelector('.item-precio').value) || 0;
+        if(desc) items.push({desc, cant, precio, total: cant*precio});
+    });
+    const total = items.reduce((a,i) => a + i.total, 0);
+    return {
+        tipo: document.getElementById('tipoDoc').value,
+        serie: document.getElementById('serieNumero').value,
+        fecha: document.getElementById('fechaEmision').value,
+        moneda: document.getElementById('moneda').value,
+        cliente: document.getElementById('clienteNombre').value || 'CLIENTE GENÉRICO',
+        ruc: document.getElementById('clienteRUC').value || '00000000',
+        direccion: document.getElementById('clienteDireccion').value || '-',
+        email: document.getElementById('clienteEmail').value || '',
+        formaPago: document.getElementById('formaPago').value,
+        obs: document.getElementById('observaciones').value,
+        items, total, base: total/1.18, igv: total - (total/1.18)
+    };
+}
+
+function getTipoNombre(t) {
+    return {'01':'FACTURA ELECTRÓNICA','03':'BOLETA DE VENTA ELECTRÓNICA','07':'NOTA DE CRÉDITO ELECTRÓNICA','08':'NOTA DE DÉBITO ELECTRÓNICA'}[t] || '';
+}
+
+function numeroALetras(num) {
+    const u = ['','UNO','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISEIS','DIECISIETE','DIECIOCHO','DIECINUEVE','VEINTE'];
+    const d = ['','','VEINTE','TREINTA','CUARENTA','CINCUENTA','SESENTA','SETENTA','OCHENTA','NOVENTA'];
+    const c = ['','CIEN','DOSCIENTOS','TRESCIENTOS','CUATROCIENTOS','QUINIENTOS','SEISCIENTOS','SETECIENTOS','OCHOCIENTOS','NOVECIENTOS'];
+    
+    function cientos(n) {
+        if(n === 0) return '';
+        if(n <= 20) return u[n];
+        if(n < 100) {
+            const dec = Math.floor(n/10), uni = n%10;
+            return d[dec] + (uni ? ' Y '+u[uni] : '');
+        }
+        const cen = Math.floor(n/100), resto = n%100;
+        return c[cen] + (resto ? ' '+cientos(resto) : '');
+    }
+    
+    const entero = Math.floor(num);
+    const dec = Math.round((num - entero) * 100);
+    let txt = '';
+    if(entero === 0) txt = 'CERO';
+    else if(entero < 1000) txt = cientos(entero);
+    else if(entero < 1000000) {
+        const miles = Math.floor(entero/1000), resto = entero%1000;
+        txt = (miles === 1 ? 'MIL' : cientos(miles)+' MIL') + (resto ? ' '+cientos(resto) : '');
+    } else txt = 'NÚMERO MUY GRANDE';
+    
+    return txt + ' CON ' + String(dec).padStart(2,'0') + '/100 SOLES';
+}
+
+function buildInvoiceHTML(data) {
+    const itemsHTML = data.items.map((it, i) => `
+        <tr class="border-b border-gray-300">
+            <td class="p-2 text-center">${i+1}</td>
+            <td class="p-2 text-center">UND</td>
+            <td class="p-2 text-center">${it.cant}</td>
+            <td class="p-2">${it.desc}</td>
+            <td class="p-2 text-right">${(it.precio/1.18).toFixed(2)}</td>
+            <td class="p-2 text-right">${it.total.toFixed(2)}</td>
+        </tr>`).join('');
+    
+    return `
+    <div class="invoice-paper border-2 border-gray-300 p-6" id="invoiceContent">
+        <div class="grid grid-cols-3 gap-4 mb-4 pb-4 border-b-2 border-gray-300">
+            <div class="col-span-2">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-16 h-16 bg-primary rounded-full flex items-center justify-center"><i class="fas fa-car text-white text-2xl"></i></div>
+                    <div>
+                        <h2 class="font-bold text-lg">AYM PERU SERVICIOS INFORMATICOS S.A.C.</h2>
+                        <p class="text-xs">EMPRESA DESARROLLADORA DE SOFTWARE</p>
+                    </div>
+                </div>
+                <p class="text-xs">AV. JAVIER PRADO ESTE 1057 - SAN ISIDRO - LIMA</p>
+                <p class="text-xs">Telf: 997 746 750 | info@aymperusi.com</p>
+            </div>
+            <div class="border-2 border-gray-700 rounded p-2 text-center">
+                <p class="font-bold text-sm">R.U.C. 20100077707</p>
+                <p class="font-bold text-base mt-2">${getTipoNombre(data.tipo)}</p>
+                <p class="font-bold text-lg text-red-600 mt-2">${data.serie}</p>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4 mb-4 text-sm">
+            <div>
+                <p><strong>SEÑOR(ES):</strong> ${data.cliente}</p>
+                <p><strong>RUC/DNI:</strong> ${data.ruc}</p>
+                <p><strong>DIRECCIÓN:</strong> ${data.direccion}</p>
+            </div>
+            <div>
+                <p><strong>FECHA EMISIÓN:</strong> ${data.fecha}</p>
+                <p><strong>MONEDA:</strong> ${data.moneda === 'PEN' ? 'SOLES' : 'DÓLARES'}</p>
+                <p><strong>FORMA PAGO:</strong> ${data.formaPago}</p>
+            </div>
+        </div>
+        
+        <table class="w-full text-sm mb-4 border-collapse">
+            <thead class="bg-gray-200">
+                <tr>
+                    <th class="p-2 border">Item</th><th class="p-2 border">Und</th><th class="p-2 border">Cant</th><th class="p-2 border">Descripción</th><th class="p-2 border">P.Unit</th><th class="p-2 border">Total</th>
+                </tr>
+            </thead>
+            <tbody>${itemsHTML || '<tr><td colspan="6" class="p-4 text-center text-gray-400">Sin items</td></tr>'}</tbody>
+        </table>
+        
+        <div class="grid grid-cols-2 gap-4">
+            <div class="text-xs">
+                <p class="mb-2"><strong>SON:</strong> ${numeroALetras(data.total)}</p>
+                <p><strong>OBSERVACIONES:</strong> ${data.obs || '-'}</p>
+                <div class="mt-3 p-2 bg-gray-50 border">
+                    <p class="font-semibold">CUENTAS BANCARIAS:</p>
+                    <p>BCP Soles: 191-0123456789-0-12</p>
+                    <p>BBVA Soles: 0011-0234-0123456789</p>
+                </div>
+            </div>
+            <div class="text-sm">
+                <table class="w-full">
+                    <tr><td class="p-1"><strong>Op. Gravadas:</strong></td><td class="text-right">S/ ${data.base.toFixed(2)}</td></tr>
+                    <tr><td class="p-1"><strong>IGV (18%):</strong></td><td class="text-right">S/ ${data.igv.toFixed(2)}</td></tr>
+                    <tr class="border-t-2 border-gray-700"><td class="p-1 font-bold text-lg"><strong>TOTAL:</strong></td><td class="text-right font-bold text-lg">S/ ${data.total.toFixed(2)}</td></tr>
+                </table>
+                <div class="mt-3 flex justify-center"><div id="qrcode"></div></div>
+                <p class="text-xs text-center mt-2">Hash: ${generateHash()}</p>
+            </div>
+        </div>
+        
+        <div class="mt-4 pt-3 border-t text-xs text-center text-gray-600">
+            <p>Representación impresa del comprobante electrónico. Consulta en www.sunat.gob.pe</p>
+            <p class="mt-1">Autorizado mediante Resolución de Intendencia N° 034-005-0005315/SUNAT</p>
+        </div>
+    </div>`;
+}
+
+function generateHash() {
+    return Array.from({length: 40}, () => Math.floor(Math.random()*16).toString(16)).join('').toUpperCase();
+}
+
+function previewDocument() {
+    const data = getCurrentInvoiceData();
+    if(data.items.length === 0) { showToast('Agregue al menos un item', 'error'); return; }
+    document.getElementById('invoicePreview').innerHTML = buildInvoiceHTML(data);
+    openModal('Preview');
+    // Generar QR
+    setTimeout(() => {
+        const qr = document.getElementById('qrcode');
+        if(qr) {
+            qr.innerHTML = '';
+            new QRCode(qr, {
+                text: `20100077707|${data.tipo}|${data.serie}|${data.igv.toFixed(2)}|${data.total.toFixed(2)}|${data.fecha}|${data.ruc}`,
+                width: 100, height: 100
+            });
+        }
+    }, 100);
+}
+
+function generarComprobante() {
+    const data = getCurrentInvoiceData();
+    if(data.items.length === 0) { showToast('Agregue al menos un item', 'error'); return; }
+    if(!data.cliente || data.cliente === 'CLIENTE GENÉRICO') { showToast('Ingrese datos del cliente', 'error'); return; }
+    
+    showToast('Enviando a SUNAT...');
+    setTimeout(() => {
+        const aceptado = Math.random() > 0.1;
+        const nuevo = {
+            id: comprobantes.length + 1,
+            tipo: data.tipo,
+            serie: data.serie,
+            cliente: data.cliente,
+            ruc: data.ruc,
+            fecha: data.fecha,
+            total: data.total,
+            estado: aceptado ? 'aceptado' : 'rechazado',
+            items: data.items
+        };
+        comprobantes.unshift(nuevo);
+        updateAllUI();
+        showToast(aceptado ? '✓ Aceptado por SUNAT - CDR generado' : '✗ Rechazado por SUNAT', aceptado ? 'success' : 'error');
+        if(aceptado) {
+            previewDocument();
+            limpiarFormulario();
+        }
+    }, 1200);
+}
+
+async function exportarPDF() {
+    const data = getCurrentInvoiceData();
+    if(data.items.length === 0) { 
+        // Si hay un preview abierto usamos ese
+        const inv = document.getElementById('invoiceContent');
+        if(!inv) { showToast('Genere vista previa primero', 'error'); return; }
+    } else {
+        // Asegurar vista previa
+        if(!document.getElementById('invoiceContent')) {
+            document.getElementById('invoicePreview').innerHTML = buildInvoiceHTML(data);
+            setTimeout(() => {
+                const qr = document.getElementById('qrcode');
+                if(qr) { qr.innerHTML = ''; new QRCode(qr, {text: data.serie, width: 100, height: 100}); }
+            }, 100);
+        }
+    }
+    
+    showToast('Generando PDF...');
+    
+    setTimeout(async () => {
+        const inv = document.getElementById('invoiceContent');
+        if(!inv) return;
+        try {
+            const canvas = await html2canvas(inv, {scale: 2, backgroundColor: '#ffffff'});
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const w = 210, h = (canvas.height * w) / canvas.width;
+            pdf.addImage(imgData, 'PNG', 0, 0, w, h);
+            pdf.save(`${data.serie || 'comprobante'}.pdf`);
+            showToast('PDF descargado');
+        } catch(e) {
+            console.error(e);
+            showToast('Error al generar PDF', 'error');
+        }
+    }, 300);
+}
+
+function limpiarFormulario() {
+    document.getElementById('itemsContainer').innerHTML = '';
+    document.getElementById('clienteRUC').value = '';
+    document.getElementById('clienteNombre').value = '';
+    document.getElementById('clienteDireccion').value = '';
+    document.getElementById('clienteEmail').value = '';
+    document.getElementById('observaciones').value = '';
+    updateSerie();
+    addItem();
+}
+
+// ==================== POS ====================
+function renderPOSProducts(filter = '') {
+    const grid = document.getElementById('posProductGrid');
+    if(!grid) return;
+    const list = productos.filter(p => p.nombre.toLowerCase().includes(filter.toLowerCase()) || p.codigo.toLowerCase().includes(filter.toLowerCase()));
+    grid.innerHTML = list.map(p => `
+        <button onclick='addToCart("${p.codigo}")' class="border rounded-lg p-3 hover:shadow-md hover:border-accent text-left transition">
+            <div class="text-xs text-gray-500">${p.codigo}</div>
+            <div class="font-semibold text-sm mb-1">${p.nombre}</div>
+            <div class="flex justify-between items-end">
+                <span class="text-xs ${p.stock > 0 ? 'text-green-600' : 'text-red-600'}">Stock: ${p.stock}</span>
+                <span class="font-bold text-accent">S/ ${p.precio.toFixed(2)}</span>
+            </div>
+        </button>`).join('');
+}
+
+function buscarProductoPOS() { renderPOSProducts(document.getElementById('posSearch').value); }
+
+function addToCart(codigo) {
+    const p = productos.find(x => x.codigo === codigo);
+    const existing = cartPOS.find(x => x.codigo === codigo);
+    if(existing) existing.cant++;
+    else cartPOS.push({...p, cant: 1});
+    renderCart();
+}
+
+function renderCart() {
+    const cart = document.getElementById('posCart');
+    if(cartPOS.length === 0) {
+        cart.innerHTML = '<p class="text-center text-gray-400 text-sm">Carrito vacío</p>';
+    } else {
+        cart.innerHTML = cartPOS.map((it, i) => `
+            <div class="flex items-center justify-between p-2 border rounded">
+                <div class="flex-1">
+                    <p class="text-xs font-semibold">${it.nombre}</p>
+                    <p class="text-xs text-gray-500">S/ ${it.precio.toFixed(2)} x ${it.cant}</p>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="updateCart(${i}, -1)" class="bg-gray-200 w-6 h-6 rounded text-xs">-</button>
+                    <span class="text-xs w-6 text-center">${it.cant}</span>
+                    <button onclick="updateCart(${i}, 1)" class="bg-gray-200 w-6 h-6 rounded text-xs">+</button>
+                    <button onclick="cartPOS.splice(${i},1); renderCart()" class="text-red-500 ml-1"><i class="fas fa-times text-xs"></i></button>
+                </div>
+            </div>`).join('');
+    }
+    const total = cartPOS.reduce((a,i) => a + i.precio * i.cant, 0);
+    const base = total / 1.18;
+    document.getElementById('posSubtotal').textContent = 'S/ ' + base.toFixed(2);
+    document.getElementById('posIgv').textContent = 'S/ ' + (total-base).toFixed(2);
+    document.getElementById('posTotal').textContent = 'S/ ' + total.toFixed(2);
+}
+
+function updateCart(i, delta) {
+    cartPOS[i].cant += delta;
+    if(cartPOS[i].cant <= 0) cartPOS.splice(i, 1);
+    renderCart();
+}
+
+function limpiarCarrito() { cartPOS = []; renderCart(); }
+
+function cobrarPOS() {
+    if(cartPOS.length === 0) { showToast('Carrito vacío', 'error'); return; }
+    const total = cartPOS.reduce((a,i) => a + i.precio * i.cant, 0);
+    const tipo = document.getElementById('posTipoDoc').value;
+    const serie = (tipo === '01' ? 'F001' : 'B001') + '-' + String(Math.floor(Math.random()*900000)+100000);
+    showToast('Procesando venta...');
+    setTimeout(() => {
+        comprobantes.unshift({
+            id: comprobantes.length+1,
+            tipo, serie,
+            cliente: 'CLIENTE VARIOS',
+            ruc: '00000000',
+            fecha: new Date().toISOString().split('T')[0],
+            total,
+            estado: 'aceptado',
+            items: cartPOS.map(c => ({desc: c.nombre, cant: c.cant, precio: c.precio, total: c.precio*c.cant}))
+        });
+        // Actualizar stock
+        cartPOS.forEach(c => {
+            const p = productos.find(x => x.codigo === c.codigo);
+            if(p) p.stock = Math.max(0, p.stock - c.cant);
+        });
+        limpiarCarrito();
+        renderPOSProducts();
+        updateAllUI();
+        showToast(`✓ Venta registrada: ${serie} - S/ ${total.toFixed(2)}`);
+    }, 800);
+}
+
+function abrirCaja() { showToast('Caja aperturada - Monto: S/ 500.00'); }
+function cerrarCaja() { showToast('Caja cerrada - Total: S/ 3,250.00'); }
+
+// ==================== BUSCAR PRODUCTO MODAL ====================
+function renderModalProductos() {
+    const filter = document.getElementById('modalProdSearch')?.value.toLowerCase() || '';
+    const list = productos.filter(p => p.nombre.toLowerCase().includes(filter));
+    document.getElementById('modalProdList').innerHTML = list.map(p => `
+        <div class="flex justify-between items-center p-3 border rounded hover:bg-gray-50 cursor-pointer" onclick='selectProduct("${p.codigo}")'>
+            <div><p class="font-semibold text-sm">${p.nombre}</p><p class="text-xs text-gray-500">${p.codigo} - Stock: ${p.stock}</p></div>
+            <span class="font-bold text-accent">S/ ${p.precio.toFixed(2)}</span>
+        </div>`).join('');
+}
+
+function selectProduct(codigo) {
+    const p = productos.find(x => x.codigo === codigo);
+    addItem(p);
+    closeModal('buscarProducto');
+    showToast('Producto agregado');
+}
+
+// ==================== CLIENTES ====================
+function updateClientes() {
+    const tbody = document.getElementById('clientesTable');
+    if(!tbody) return;
+    const filter = document.getElementById('filtroCliente')?.value.toLowerCase() || '';
+    const list = clientes.filter(c => c.nombre.toLowerCase().includes(filter) || c.ruc.includes(filter));
+    tbody.innerHTML = list.map((c,i) => `
+        <tr class="hover:bg-gray-50">
+            <td class="p-2 font-mono">${c.ruc}</td>
+            <td class="p-2">${c.nombre}</td>
+            <td class="p-2 text-gray-600">${c.email}</td>
+            <td class="p-2">${c.telefono}</td>
+            <td class="p-2 text-center">
+                <button onclick='cargarClienteFactura(${i})' class="text-blue-500 mr-2" title="Facturar"><i class="fas fa-file-invoice"></i></button>
+                <button onclick='editarCliente(${i})' class="text-yellow-500 mr-2"><i class="fas fa-edit"></i></button>
+                <button onclick='eliminarCliente(${i})' class="text-red-500"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>`).join('');
+}
+
+function filtrarClientes() { updateClientes(); }
+
+function cargarClienteFactura(i) {
+    const c = clientes[i];
+    showSection('facturacion');
+    setTimeout(() => {
+        document.getElementById('clienteRUC').value = c.ruc;
+        document.getElementById('clienteNombre').value = c.nombre;
+        document.getElementById('clienteDireccion').value = c.direccion;
+        document.getElementById('clienteEmail').value = c.email;
+        showToast('Cliente cargado');
+    }, 200);
+}
+
+function editarCliente(i) { showToast('Función editar cliente: ' + clientes[i].nombre); }
+function eliminarCliente(i) {
+    if(confirm('¿Eliminar cliente ' + clientes[i].nombre + '?')) {
+        clientes.splice(i, 1); updateClientes(); showToast('Cliente eliminado');
+    }
+}
+
+function guardarCliente(e) {
+    e.preventDefault();
+    clientes.push({
+        ruc: document.getElementById('newCliRUC').value,
+        nombre: document.getElementById('newCliNombre').value,
+        email: document.getElementById('newCliEmail').value,
+        telefono: document.getElementById('newCliTel').value,
+        direccion: document.getElementById('newCliDir').value
+    });
+    updateClientes();
+    closeModal('nuevoCliente');
+    e.target.reset();
+    showToast('Cliente creado');
+}
+
+// ==================== PRODUCTOS ====================
+function updateProductos() {
+    const grid = document.getElementById('productosGrid');
+    if(!grid) return;
+    const filter = document.getElementById('filtroProducto')?.value.toLowerCase() || '';
+    const list = productos.filter(p => p.nombre.toLowerCase().includes(filter));
+    grid.innerHTML = list.map((p,i) => `
+        <div class="border rounded-lg p-4 hover:shadow-md">
+            <div class="flex justify-between mb-2">
+                <span class="text-xs bg-gray-100 px-2 py-1 rounded">${p.codigo}</span>
+                <span class="text-sm font-bold text-accent">S/ ${p.precio.toFixed(2)}</span>
+            </div>
+            <h4 class="font-medium mb-1">${p.nombre}</h4>
+            <p class="text-xs text-gray-500 mb-3">Stock: <span class="${p.stock <= p.stockMin ? 'text-red-600 font-bold' : 'text-green-600'}">${p.stock}</span> ${p.unidad}</p>
+            <div class="flex gap-2">
+                <button onclick='editarProducto(${i})' class="flex-1 bg-gray-100 py-1 rounded text-xs">Editar</button>
+                <button onclick='eliminarProducto(${i})' class="flex-1 bg-red-100 text-red-600 py-1 rounded text-xs">Eliminar</button>
+            </div>
+        </div>`).join('');
+}
+
+function editarProducto(i) { showToast('Editar: ' + productos[i].nombre); }
+function eliminarProducto(i) {
+    if(confirm('¿Eliminar ' + productos[i].nombre + '?')) {
+        productos.splice(i,1); updateProductos(); showToast('Producto eliminado');
+    }
+}
+
+function guardarProducto(e) {
+    e.preventDefault();
+    productos.push({
+        codigo: document.getElementById('newProdCod').value,
+        nombre: document.getElementById('newProdNom').value,
+        precio: parseFloat(document.getElementById('newProdPrecio').value),
+        stock: parseInt(document.getElementById('newProdStock').value),
+        unidad: document.getElementById('newProdUnd').value,
+        stockMin: 5
+    });
+    updateProductos();
+    closeModal('nuevoProducto');
+    e.target.reset();
+    showToast('Producto creado');
+}
+
+// ==================== INVENTARIO ====================
+function updateInventario() {
+    const tbody = document.getElementById('invTable');
+    if(!tbody) return;
+    tbody.innerHTML = productos.map(p => `
+        <tr class="border-b">
+            <td class="p-2 font-mono text-xs">${p.codigo}</td>
+            <td class="p-2 text-sm">${p.nombre}</td>
+            <td class="p-2 text-right font-bold">${p.stock}</td>
+            <td class="p-2 text-right text-gray-500">${p.stockMin}</td>
+            <td class="p-2 text-center">
+                ${p.stock === 0 ? '<span class="text-xs px-2 py-1 bg-red-100 text-red-700 rounded">SIN STOCK</span>' :
+                  p.stock <= p.stockMin ? '<span class="text-xs px-2 py-1 bg-yellow-100 text-yellow-700 rounded">BAJO</span>' :
+                  '<span class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded">DISPONIBLE</span>'}
+            </td>
+        </tr>`).join('');
+    document.getElementById('invTotalProd').textContent = productos.length;
+    document.getElementById('invStock').textContent = productos.reduce((a,p) => a + p.stock, 0);
+    document.getElementById('invBajo').textContent = productos.filter(p => p.stock > 0 && p.stock <= p.stockMin).length;
+    document.getElementById('invSin').textContent = productos.filter(p => p.stock === 0).length;
+}
+
+// ==================== COMPROBANTES TABLE ====================
+function updateRecentDocs() {
+    const tbody = document.getElementById('recentDocsTable');
+    if(!tbody) return;
+    tbody.innerHTML = comprobantes.slice(0,5).map(d => `
+        <tr class="hover:bg-gray-50">
+            <td class="px-4 py-2 font-medium">${d.serie}</td>
+            <td class="px-4 py-2">${d.cliente}</td>
+            <td class="px-4 py-2">${d.fecha}</td>
+            <td class="px-4 py-2 text-right font-medium">S/ ${d.total.toFixed(2)}</td>
+            <td class="px-4 py-2 text-center"><span class="px-2 py-1 rounded-full text-xs font-semibold ${getEstadoClass(d.estado)}">${d.estado.toUpperCase()}</span></td>
+            <td class="px-4 py-2 text-center">
+                <button onclick='verComprobante(${d.id})' class="text-accent mr-2"><i class="fas fa-eye"></i></button>
+                <button onclick='descargarComprobante(${d.id})' class="text-gray-500"><i class="fas fa-download"></i></button>
+            </td>
+        </tr>`).join('');
+}
+
+function updateComprobantesTable() {
+    const tbody = document.getElementById('comprobantesTable');
+    if(!tbody) return;
+    const filtro = document.getElementById('filtroComp')?.value.toLowerCase() || '';
+    const estado = document.getElementById('filtroEstado')?.value || '';
+    const list = comprobantes.filter(c => {
+        const matchText = c.cliente.toLowerCase().includes(filtro) || c.serie.toLowerCase().includes(filtro);
+        const matchEst = !estado || c.estado === estado;
+        return matchText && matchEst;
+    });
+    tbody.innerHTML = list.map(d => `
+        <tr class="hover:bg-gray-50">
+            <td class="px-4 py-2 font-medium">${d.serie}</td>
+            <td class="px-4 py-2">${getTipoNombre(d.tipo).split(' ')[0]}</td>
+            <td class="px-4 py-2">${d.cliente}</td>
+            <td class="px-4 py-2">${d.fecha}</td>
+            <td class="px-4 py-2 text-right">S/ ${d.total.toFixed(2)}</td>
+            <td class="px-4 py-2 text-center"><span class="px-2 py-1 rounded-full text-xs font-semibold ${getEstadoClass(d.estado)}">${d.estado.toUpperCase()}</span></td>
+            <td class="px-4 py-2 text-center">
+                <button onclick='verComprobante(${d.id})' class="text-accent mx-1" title="Ver"><i class="fas fa-eye"></i></button>
+                <button onclick='descargarComprobante(${d.id})' class="text-gray-500 mx-1" title="PDF"><i class="fas fa-file-pdf"></i></button>
+                <button onclick='reenviarSUNAT(${d.id})' class="text-blue-500 mx-1" title="Reenviar"><i class="fas fa-paper-plane"></i></button>
+                <button onclick='anularComprobante(${d.id})' class="text-red-500 mx-1" title="Anular"><i class="fas fa-ban"></i></button>
+            </td>
+        </tr>`).join('');
+}
+
+function filtrarComprobantes() { updateComprobantesTable(); }
+
+function getEstadoClass(e) {
+    return {aceptado:'bg-green-100 text-green-800', rechazado:'bg-red-100 text-red-800', pendiente:'bg-yellow-100 text-yellow-800', anulado:'bg-gray-100 text-gray-800'}[e] || '';
+}
+
+function verComprobante(id) {
+    const c = comprobantes.find(x => x.id === id);
+    if(!c) return;
+    const data = {
+        tipo: c.tipo, serie: c.serie, fecha: c.fecha, moneda: 'PEN',
+        cliente: c.cliente, ruc: c.ruc, direccion: '-', email: '',
+        formaPago: 'EFECTIVO', obs: '',
+        items: c.items.length ? c.items : [{desc:'Item ejemplo',cant:1,precio:c.total,total:c.total}],
+        total: c.total, base: c.total/1.18, igv: c.total - (c.total/1.18)
+    };
+    document.getElementById('invoicePreview').innerHTML = buildInvoiceHTML(data);
+    openModal('Preview');
+    setTimeout(() => {
+        const qr = document.getElementById('qrcode');
+        if(qr) { qr.innerHTML=''; new QRCode(qr, {text: c.serie, width:100, height:100}); }
+    }, 100);
+}
+
+function descargarComprobante(id) { verComprobante(id); setTimeout(exportarPDF, 500); }
+function reenviarSUNAT(id) {
+    const c = comprobantes.find(x => x.id === id);
+    showToast('Reenviando a SUNAT...');
+    setTimeout(() => { c.estado = 'aceptado'; updateAllUI(); showToast('✓ Aceptado'); }, 1000);
+}
+function anularComprobante(id) {
+    if(confirm('¿Anular comprobante?')) {
+        const c = comprobantes.find(x => x.id === id);
+        c.estado = 'anulado'; updateAllUI(); showToast('Comprobante anulado');
+    }
+}
+
+function exportarListaExcel() {
+    let csv = 'Serie,Tipo,Cliente,Fecha,Total,Estado\n';
+    comprobantes.forEach(c => csv += `${c.serie},${c.tipo},"${c.cliente}",${c.fecha},${c.total},${c.estado}\n`);
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'comprobantes.csv';
+    a.click();
+    showToast('Excel descargado');
+}
+
+// ==================== OTROS ====================
+function updateUsuarios() {
+    const tbody = document.getElementById('usuariosTable');
+    if(!tbody) return;
+    tbody.innerHTML = usuarios.map(u => `
+        <tr class="border-b hover:bg-gray-50">
+            <td class="p-2 font-mono">${u.user}</td>
+            <td class="p-2">${u.nombre}</td>
+            <td class="p-2"><span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">${u.rol}</span></td>
+            <td class="p-2 text-xs">${u.ultimo}</td>
+            <td class="p-2 text-center"><span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">ACTIVO</span></td>
+            <td class="p-2 text-center"><button class="text-yellow-500"><i class="fas fa-edit"></i></button></td>
+        </tr>`).join('');
+}
+
+function guardarUsuario(e) {
+    e.preventDefault();
+    usuarios.push({
+        user: document.getElementById('newUserUser').value,
+        nombre: document.getElementById('newUserNom').value,
+        rol: document.getElementById('newUserRol').value,
+        ultimo: new Date().toLocaleString(),
+        estado: 'activo'
+    });
+    updateUsuarios();
+    closeModal('nuevoUsuario');
+    e.target.reset();
+    showToast('Usuario creado');
+}
+
+function updateGuias() {
+    const tbody = document.getElementById('guiasTable');
+    if(!tbody) return;
+    tbody.innerHTML = guias.map(g => `
+        <tr class="border-b hover:bg-gray-50">
+            <td class="p-2 font-mono">${g.num}</td>
+            <td class="p-2">${g.destinatario}</td>
+            <td class="p-2">${g.origen}</td>
+            <td class="p-2">${g.destino}</td>
+            <td class="p-2">${g.fecha}</td>
+            <td class="p-2 text-center"><span class="px-2 py-1 rounded text-xs ${g.estado==='enviado'?'bg-green-100 text-green-700':'bg-yellow-100 text-yellow-700'}">${g.estado.toUpperCase()}</span></td>
+            <td class="p-2 text-center"><button class="text-accent"><i class="fas fa-eye"></i></button></td>
+        </tr>`).join('');
+}
+
+function nuevaGuia() {
+    const num = 'T001-' + String(Math.floor(Math.random()*900000)+100000);
+    guias.unshift({num, destinatario:'NUEVO DESTINATARIO', origen:'LIMA', destino:'AREQUIPA', fecha: new Date().toISOString().split('T')[0], estado:'pendiente'});
+    updateGuias();
+    showToast('Nueva guía creada: ' + num);
+}
+
+function updateCotizaciones() {
+    const tbody = document.getElementById('cotizacionesTable');
+    if(!tbody) return;
+    tbody.innerHTML = cotizaciones.map(c => `
+        <tr class="border-b hover:bg-gray-50">
+            <td class="p-2 font-mono">${c.num}</td>
+            <td class="p-2">${c.cliente}</td>
+            <td class="p-2">${c.fecha}</td>
+            <td class="p-2">${c.validez}</td>
+            <td class="p-2 text-right font-semibold">S/ ${c.total.toFixed(2)}</td>
+            <td class="p-2 text-center"><span class="px-2 py-1 rounded text-xs ${c.estado==='aprobada'?'bg-green-100 text-green-700':'bg-yellow-100 text-yellow-700'}">${c.estado.toUpperCase()}</span></td>
+            <td class="p-2 text-center"><button class="text-accent"><i class="fas fa-eye"></i></button></td>
+        </tr>`).join('');
+}
+
+function nuevaCotizacion() {
+    const num = 'COT-' + String(Math.floor(Math.random()*900)+100);
+    cotizaciones.unshift({num, cliente:'NUEVO CLIENTE', fecha: new Date().toISOString().split('T')[0], validez:'30 días', total: 1500, estado:'pendiente'});
+    updateCotizaciones();
+    showToast('Cotización creada: ' + num);
+}
+
+// ==================== SUNAT ====================
+function consultarSUNAT() {
+    const num = document.getElementById('consultaNumero').value.trim();
+    if(num.length < 8) { showToast('Ingrese RUC (11) o DNI (8)', 'error'); return; }
+    showToast('Consultando...');
+    setTimeout(() => {
+        document.getElementById('resultadoConsulta').classList.remove('hidden');
+        document.getElementById('resRUC').textContent = num;
+        const isRuc = num.length === 11;
+        document.getElementById('resRazonSocial').textContent = isRuc ? 'EMPRESA EJEMPLO S.A.C.' : 'CARLOS RODRIGUEZ MENDEZ';
+        document.getElementById('resDireccion').textContent = isRuc ? 'AV. JAVIER PRADO ESTE 1057 - SAN ISIDRO - LIMA' : 'JR. LAMPA 234 - CERCADO DE LIMA';
+        document.getElementById('resTipo').textContent = isRuc ? 'Sociedad Anónima Cerrada' : 'Persona Natural';
+        showToast('Datos obtenidos');
+    }, 800);
+}
+
+function mostrarTipoCambio() {
+    const tc = (3.70 + Math.random() * 0.1).toFixed(4);
+    document.getElementById('tcText').textContent = 'USD: ' + tc;
+    showToast('Tipo de cambio actualizado: S/ ' + tc);
+}
+
+// ==================== REPORTES ====================
+function generarReporte(tipo) {
+    showToast(`Generando reporte ${tipo.toUpperCase()}...`);
+    setTimeout(() => {
+        if(tipo === 'excel') {
+            exportarListaExcel();
+        } else {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+            pdf.setFontSize(16);
+            pdf.text('Reporte SUNAT - AYM Perú', 20, 20);
+            pdf.setFontSize(10);
+            pdf.text('Fecha: ' + new Date().toLocaleDateString(), 20, 30);
+            let y = 45;
+            comprobantes.forEach(c => {
+                pdf.text(`${c.serie} - ${c.cliente.substring(0,40)} - S/ ${c.total.toFixed(2)}`, 20, y);
+                y += 7;
+                if(y > 280) { pdf.addPage(); y = 20; }
+            });
+            pdf.save('reporte-sunat.pdf');
+            showToast('Reporte descargado');
+        }
+    }, 800);
+}
+
+// ==================== CHARTS ====================
+function initCharts() {
+    const ctx1 = document.getElementById('salesChart');
+    if(ctx1) new Chart(ctx1.getContext('2d'), {
+        type: 'line',
+        data: { labels: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago'], datasets: [{ label:'Ventas', data:[45000,52000,48000,61000,58000,72000,68000,80000], borderColor:'#3182ce', backgroundColor:'rgba(49,130,206,0.1)', tension:0.4, fill:true }] },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+    const ctx2 = document.getElementById('sunatChart');
+    if(ctx2) new Chart(ctx2.getContext('2d'), {
+        type: 'doughnut',
+        data: { labels:['Aceptados','Pendientes','Rechazados'], datasets:[{ data:[85,10,5], backgroundColor:['#38a169','#d69e2e','#e53e3e'] }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+    const ctx3 = document.getElementById('prodChart');
+    if(ctx3) new Chart(ctx3.getContext('2d'), {
+        type: 'bar',
+        data: { labels: productos.slice(0,5).map(p => p.nombre.substring(0,20)), datasets:[{ label:'Vendidos', data:[45,38,32,28,22], backgroundColor:'#3182ce' }] },
+        options: { responsive: true, indexAxis:'y', plugins: { legend: { display: false } } }
+    });
+    const ctx4 = document.getElementById('clienteChart');
+    if(ctx4) new Chart(ctx4.getContext('2d'), {
+        type: 'bar',
+        data: { labels: clientes.slice(0,5).map(c => c.nombre.substring(0,20)), datasets:[{ label:'Compras', data:[12500,8200,6500,4200,3100], backgroundColor:'#38a169' }] },
+        options: { responsive: true, indexAxis:'y', plugins: { legend: { display: false } } }
+    });
+    const ctx5 = document.getElementById('estadoDocsChart');
+    if(ctx5) new Chart(ctx5.getContext('2d'), {
+        type: 'bar',
+        data: { labels:['Aceptados','Rechazados','Pendientes','Anulados'], datasets:[{ data:[156,3,8,2], backgroundColor:['#38a169','#e53e3e','#d69e2e','#718096'] }] },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+    const ctx6 = document.getElementById('tipoDocChart');
+    if(ctx6) new Chart(ctx6.getContext('2d'), {
+        type: 'pie',
+        data: { labels:['Facturas','Boletas','N.Crédito','N.Débito'], datasets:[{ data:[120,85,12,5], backgroundColor:['#3182ce','#38a169','#d69e2e','#9f7aea'] }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+}
+
+// ==================== UTILS ====================
+function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    document.getElementById('toastMessage').textContent = msg;
+    const icon = t.querySelector('i');
+    icon.className = type === 'error' ? 'fas fa-exclamation-circle text-red-400' : 'fas fa-check-circle text-green-400';
+    t.classList.remove('translate-y-20');
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => t.classList.add('translate-y-20'), 3000);
+}
+</script>
+</body>
+</html>
